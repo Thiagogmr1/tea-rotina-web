@@ -1,0 +1,142 @@
+import { cookies } from "next/headers";
+
+const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8000";
+
+export const AUTH_COOKIE_NAME = "tea_rotina_token";
+
+export async function getToken(): Promise<string | null> {
+  const cookieStore = await cookies();
+  return cookieStore.get(AUTH_COOKIE_NAME)?.value ?? null;
+}
+
+class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function apiFetch<T>(
+  path: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const token = await getToken();
+
+  const res = await fetch(`${BACKEND_URL}${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const body = await res.json();
+      detail = body.detail ?? detail;
+    } catch {}
+    throw new ApiError(detail, res.status);
+  }
+
+  const text = await res.text();
+  return text ? (JSON.parse(text) as T) : (undefined as T);
+}
+
+export type Papel =
+  | "professor_sala"
+  | "professor_aee"
+  | "gestor"
+  | "responsavel"
+  | "aluno";
+
+// Retorno de GET /estudantes/meus (EstudanteVinculadoResponse)
+export interface Estudante {
+  id: string;
+  nome: string;
+  ano_escolar: string | null;
+}
+
+// Objeto "estudante" aninhado dentro da resposta de criação (EstudanteResponse)
+export interface EstudanteDetalhe {
+  id: string;
+  nome: string;
+  data_nascimento: string | null;
+  ano_escolar: string | null;
+  observacoes: string | null;
+}
+
+// Retorno de POST /estudantes (EstudanteCreateResponse)
+export interface EstudanteCriado {
+  estudante: EstudanteDetalhe;
+  codigo_vinculo: string;
+  expira_em: string;
+}
+
+export type TipoTarefa = "rotina_casa" | "dever";
+
+export interface Tarefa {
+  id: string;
+  estudante_id: string;
+  titulo: string;
+  descricao: string | null;
+  horario_previsto: string;
+  tipo: TipoTarefa;
+  dias_semana: string[];
+  ativo: boolean;
+}
+
+export type StatusExecucao = "pendente" | "concluida" | "nao_realizada";
+
+// Retorno de GET /estudantes/{id}/tarefas-do-dia (conferido com a resposta real)
+export interface TarefaDoDia {
+  tarefa_id: string;
+  titulo: string;
+  descricao: string | null;
+  horario_previsto: string; // "HH:MM:SS"
+  tipo: TipoTarefa;
+  status: StatusExecucao;
+  execucao_id: string | null;
+  concluido_em: string | null;
+}
+
+export function getEstudantesVinculados() {
+  return apiFetch<Estudante[]>("/estudantes/meus");
+}
+
+export function criarEstudante(payload: {
+  nome: string;
+  data_nascimento?: string;
+  ano_escolar?: string;
+  observacoes?: string;
+}) {
+  return apiFetch<EstudanteCriado>("/estudantes", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getTarefasDoDia(estudanteId: string, data: string) {
+  return apiFetch<TarefaDoDia[]>(
+    `/estudantes/${estudanteId}/tarefas-do-dia?data=${data}`
+  );
+}
+
+export function criarTarefa(payload: {
+  estudante_id: string;
+  titulo: string;
+  descricao?: string;
+  horario_previsto: string;
+  tipo: TipoTarefa;
+  dias_semana: string[];
+}) {
+  return apiFetch<Tarefa>("/tarefas", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export { ApiError };
