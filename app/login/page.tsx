@@ -43,8 +43,14 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-sm">
-        <h1 className="mb-1 text-xl font-semibold text-slate-900">TEA Rotina</h1>
+      <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-8 shadow-lg shadow-slate-300/30">
+        <div
+          aria-hidden="true"
+          className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand text-xl font-bold text-white"
+        >
+          T
+        </div>
+        <h1 className="mb-1 text-2xl font-bold text-slate-700">TEA Rotina</h1>
         <p className="mb-6 text-sm text-slate-500">Painel de professores e gestores</p>
 
         <form onSubmit={handleSubmit} className="space-y-4">

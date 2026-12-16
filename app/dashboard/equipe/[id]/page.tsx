@@ -58,7 +58,7 @@ export default async function MembroEquipePage({
       </Link>
 
       <div className="mb-6">
-        <h1 className="text-lg font-semibold text-slate-900">{membro.nome}</h1>
+        <h1 className="text-2xl font-bold text-slate-700">{membro.nome}</h1>
         <p className="text-sm text-slate-500">
           {PAPEL_LABEL[membro.papel]}
           {membro.telefone ? ` · ${membro.telefone}` : ""}

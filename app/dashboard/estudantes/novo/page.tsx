@@ -61,7 +61,7 @@ const [criado, setCriado] = useState<EstudanteCriado | null>(null);
           <p className="mb-1 text-sm font-medium text-green-800">
             Estudante cadastrado
           </p>
-          <p className="mb-4 text-lg font-semibold text-slate-900">
+          <p className="mb-4 text-2xl font-bold text-slate-700">
             {criado.estudante.nome}
           </p>
 
@@ -104,7 +104,7 @@ const [criado, setCriado] = useState<EstudanteCriado | null>(null);
 
   return (
     <div className="mx-auto max-w-md">
-      <h1 className="mb-6 text-lg font-semibold text-slate-900">
+      <h1 className="mb-6 text-2xl font-bold text-slate-700">
         Novo estudante
       </h1>
 

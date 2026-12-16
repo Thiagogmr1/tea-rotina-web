@@ -115,7 +115,7 @@ export default async function EstudantePage({
 
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900">{nomeEstudante}</h1>
+          <h1 className="text-2xl font-bold text-slate-700">{nomeEstudante}</h1>
           <p className="text-sm text-slate-500">
             {ehHoje ? "Tarefas de hoje" : "Tarefas do dia"} ·{" "}
             <span className="capitalize">{formatarData(dataSelecionada)}</span>

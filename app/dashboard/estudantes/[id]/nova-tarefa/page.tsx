@@ -74,7 +74,7 @@ export default function NovaTarefaPage() {
 
   return (
     <div className="mx-auto max-w-md">
-      <h1 className="mb-6 text-lg font-semibold text-slate-900">Nova tarefa</h1>
+      <h1 className="mb-6 text-2xl font-bold text-slate-700">Nova tarefa</h1>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
