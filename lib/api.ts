@@ -11,9 +11,12 @@ export async function getToken(): Promise<string | null> {
 
 class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  // Erros por campo (422), ex.: { titulo: "..." }
+  campos?: Record<string, string>;
+  constructor(message: string, status: number, campos?: Record<string, string>) {
     super(message);
     this.status = status;
+    this.campos = campos;
   }
 }
 
@@ -35,6 +38,7 @@ async function apiFetch<T>(
 
   if (!res.ok) {
     let detail = res.statusText;
+    let campos: Record<string, string> | undefined;
     try {
       const body = await res.json();
       if (typeof body.detail === "string") {
@@ -46,9 +50,17 @@ async function apiFetch<T>(
           .filter(Boolean)
           .join("; ");
         detail = msgs || detail;
+        const porCampo: Record<string, string> = {};
+        for (const d of body.detail as { loc?: unknown[]; msg?: string }[]) {
+          const campo = d.loc?.[d.loc.length - 1];
+          if (typeof campo === "string" && d.msg && !porCampo[campo]) {
+            porCampo[campo] = d.msg;
+          }
+        }
+        if (Object.keys(porCampo).length > 0) campos = porCampo;
       }
     } catch {}
-    throw new ApiError(detail, res.status);
+    throw new ApiError(detail, res.status, campos);
   }
 
   const text = await res.text();
@@ -94,9 +106,18 @@ export interface MembroEquipe {
   telefone: string | null;
 }
 
+export type DiaSemana =
+  | "seg"
+  | "ter"
+  | "qua"
+  | "qui"
+  | "sex"
+  | "sab"
+  | "dom";
+
 export type TipoTarefa = "rotina_casa" | "dever";
 
-// Retorno de POST /tarefas (TarefaResponse)
+// Retorno de GET /tarefas, GET /tarefas/{id}, POST e PATCH /tarefas (TarefaResponse)
 export interface Tarefa {
   id: string;
   estudante_id: string;
@@ -104,7 +125,7 @@ export interface Tarefa {
   descricao: string | null;
   horario_previsto: string;
   tipo: TipoTarefa;
-  dias_semana: string[];
+  dias_semana: DiaSemana[];
   ativo: boolean;
 }
 
@@ -154,11 +175,51 @@ export function criarTarefa(payload: {
   descricao?: string;
   horario_previsto: string;
   tipo: TipoTarefa;
-  dias_semana: string[];
+  dias_semana: DiaSemana[];
 }) {
   return apiFetch<Tarefa>("/tarefas", {
     method: "POST",
     body: JSON.stringify(payload),
+  });
+}
+
+export type SituacaoTarefa = "ativas" | "inativas" | "todas";
+
+export function getTarefas(estudanteId: string, situacao: SituacaoTarefa = "todas") {
+  return apiFetch<Tarefa[]>(
+    `/tarefas?estudante_id=${encodeURIComponent(estudanteId)}&situacao=${situacao}`
+  );
+}
+
+export function getTarefa(id: string) {
+  return apiFetch<Tarefa>(`/tarefas/${encodeURIComponent(id)}`);
+}
+
+export function editarTarefa(
+  id: string,
+  payload: Partial<{
+    titulo: string;
+    descricao: string | null;
+    horario_previsto: string;
+    dias_semana: DiaSemana[];
+    tipo: TipoTarefa;
+  }>
+) {
+  return apiFetch<Tarefa>(`/tarefas/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function desativarTarefa(id: string) {
+  return apiFetch<Tarefa>(`/tarefas/${encodeURIComponent(id)}/desativar`, {
+    method: "PATCH",
+  });
+}
+
+export function reativarTarefa(id: string) {
+  return apiFetch<Tarefa>(`/tarefas/${encodeURIComponent(id)}/reativar`, {
+    method: "PATCH",
   });
 }
 

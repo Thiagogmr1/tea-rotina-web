@@ -17,7 +17,10 @@ export function respostaDeErro(e: unknown, mensagemPadrao: string) {
     if (e.status === 401) {
       return NextResponse.json(SESSAO_EXPIRADA, { status: 401 });
     }
-    return NextResponse.json({ detail: e.message }, { status: e.status });
+    return NextResponse.json(
+      e.campos ? { detail: e.message, campos: e.campos } : { detail: e.message },
+      { status: e.status }
+    );
   }
   return NextResponse.json({ detail: mensagemPadrao }, { status: 500 });
 }

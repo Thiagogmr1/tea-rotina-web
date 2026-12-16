@@ -1,13 +1,20 @@
 import Link from "next/link";
 import {
   getEstudantesVinculados,
+  getTarefas,
   getTarefasDoDia,
   ApiError,
   type StatusExecucao,
+  type Tarefa,
   type TarefaDoDia,
 } from "@/lib/api";
-import { PAPEL_LABEL } from "@/lib/papel";
+import {
+  getPapelAtual,
+  PAPEL_LABEL,
+  podeGerenciarTarefas,
+} from "@/lib/papel";
 import { redirecionarSeSessaoExpirada } from "@/lib/sessao";
+import { GerenciarTarefas } from "@/components/gerenciar-tarefas";
 
 const STATUS_STYLE: Record<StatusExecucao, string> = {
   pendente: "bg-slate-100 text-slate-600",
@@ -90,14 +97,21 @@ export default async function EstudantePage({
   const base = `/dashboard/estudantes/${id}`;
 
   let nomeEstudante = "Estudante";
+  let estudanteVinculado = false;
   let erro: string | null = null;
+  let erroTarefasCadastradas: string | null = null;
   let tarefas: TarefaDoDia[] = [];
+  let tarefasCadastradas: Tarefa[] = [];
+
+  const papel = await getPapelAtual();
 
   try {
     // não existe GET /estudantes/{id} isolado, então pegamos o nome
     // a partir da lista de vinculados
     const estudantes = await getEstudantesVinculados();
-    nomeEstudante = estudantes.find((e) => e.id === id)?.nome ?? "Estudante";
+    const encontrado = estudantes.find((e) => e.id === id);
+    estudanteVinculado = Boolean(encontrado);
+    nomeEstudante = encontrado?.nome ?? "Estudante";
 
     tarefas = await getTarefasDoDia(id, dataSelecionada);
   } catch (e) {
@@ -105,6 +119,17 @@ export default async function EstudantePage({
     erro = e instanceof ApiError ? e.message : "Não foi possível carregar as tarefas.";
   }
 
+  try {
+    tarefasCadastradas = await getTarefas(id, "todas");
+  } catch (e) {
+    redirecionarSeSessaoExpirada(e);
+    erroTarefasCadastradas =
+      e instanceof ApiError
+        ? e.message
+        : "Não foi possível carregar as tarefas cadastradas.";
+  }
+
+  const podeGerenciar = podeGerenciarTarefas(papel) && estudanteVinculado;
   const totalConcluidas = tarefas.filter((t) => t.status === "concluida").length;
 
   return (
@@ -121,12 +146,14 @@ export default async function EstudantePage({
             <span className="capitalize">{formatarData(dataSelecionada)}</span>
           </p>
         </div>
-        <Link
-          href={`${base}/nova-tarefa`}
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
-        >
-          + Nova tarefa
-        </Link>
+        {podeGerenciar && (
+          <Link
+            href={`${base}/nova-tarefa`}
+            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+          >
+            + Nova tarefa
+          </Link>
+        )}
       </div>
 
       {/* Navegação entre dias */}
@@ -216,6 +243,13 @@ export default async function EstudantePage({
           </li>
         ))}
       </ul>
+
+      <GerenciarTarefas
+        estudanteId={id}
+        tarefasIniciais={tarefasCadastradas}
+        podeGerenciar={podeGerenciar}
+        erroInicial={erroTarefasCadastradas}
+      />
     </div>
   );
 }

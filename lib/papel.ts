@@ -24,3 +24,8 @@ export async function exigirGestor() {
     redirect("/dashboard");
   }
 }
+
+/** Apenas professores (sala ou AEE) podem gerenciar tarefas de estudantes vinculados. */
+export function podeGerenciarTarefas(papel: Papel | null): boolean {
+  return papel === "professor_sala" || papel === "professor_aee";
+}
