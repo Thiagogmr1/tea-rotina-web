@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getEstudantesVinculados, ApiError, type Estudante } from "@/lib/api";
+import { redirecionarSeSessaoExpirada } from "@/lib/sessao";
 
 export default async function DashboardPage() {
   let estudantes: Estudante[] = [];
@@ -8,8 +9,8 @@ export default async function DashboardPage() {
   try {
     estudantes = await getEstudantesVinculados();
   } catch (e) {
+    redirecionarSeSessaoExpirada(e);
     erro = e instanceof ApiError ? e.message : "Não foi possível carregar os estudantes.";
-    estudantes = [];
   }
 
   return (

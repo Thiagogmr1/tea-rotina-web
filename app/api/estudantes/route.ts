@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { criarEstudante, ApiError } from "@/lib/api";
+import { criarEstudante, getToken, ApiError } from "@/lib/api";
+
+const SESSAO_EXPIRADA = { detail: "Sua sessão expirou. Saia e entre novamente." };
 
 export async function POST(request: NextRequest) {
+  if (!(await getToken())) {
+    return NextResponse.json(SESSAO_EXPIRADA, { status: 401 });
+  }
+
   const body = await request.json();
 
   if (!body.nome || typeof body.nome !== "string") {
@@ -21,6 +27,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(estudante);
   } catch (e) {
     if (e instanceof ApiError) {
+      if (e.status === 401) {
+        return NextResponse.json(SESSAO_EXPIRADA, { status: 401 });
+      }
       return NextResponse.json({ detail: e.message }, { status: e.status });
     }
     return NextResponse.json(

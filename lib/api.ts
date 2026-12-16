@@ -37,7 +37,16 @@ async function apiFetch<T>(
     let detail = res.statusText;
     try {
       const body = await res.json();
-      detail = body.detail ?? detail;
+      if (typeof body.detail === "string") {
+        detail = body.detail;
+      } else if (Array.isArray(body.detail)) {
+        // Erros de validação do FastAPI (422) vêm como lista de objetos
+        const msgs = body.detail
+          .map((d: { msg?: string }) => d.msg)
+          .filter(Boolean)
+          .join("; ");
+        detail = msgs || detail;
+      }
     } catch {}
     throw new ApiError(detail, res.status);
   }
@@ -53,7 +62,8 @@ export type Papel =
   | "responsavel"
   | "aluno";
 
-// Retorno de GET /estudantes/meus (EstudanteVinculadoResponse)
+// Retorno de GET /estudantes/meus, GET /estudantes (gestor) e
+// GET /vinculos/equipe/{id} (EstudanteVinculadoResponse)
 export interface Estudante {
   id: string;
   nome: string;
@@ -76,8 +86,17 @@ export interface EstudanteCriado {
   expira_em: string;
 }
 
+// Retorno de GET e POST /usuarios/equipe (UsuarioResponse)
+export interface MembroEquipe {
+  id: string;
+  nome: string;
+  papel: Papel;
+  telefone: string | null;
+}
+
 export type TipoTarefa = "rotina_casa" | "dever";
 
+// Retorno de POST /tarefas (TarefaResponse)
 export interface Tarefa {
   id: string;
   estudante_id: string;
@@ -91,7 +110,7 @@ export interface Tarefa {
 
 export type StatusExecucao = "pendente" | "concluida" | "nao_realizada";
 
-// Retorno de GET /estudantes/{id}/tarefas-do-dia (conferido com a resposta real)
+// Retorno de GET /estudantes/{id}/tarefas-do-dia (TarefaDoDiaResponse)
 export interface TarefaDoDia {
   tarefa_id: string;
   titulo: string;
@@ -101,7 +120,11 @@ export interface TarefaDoDia {
   status: StatusExecucao;
   execucao_id: string | null;
   concluido_em: string | null;
+  concluido_por_nome: string | null;
+  concluido_por_papel: Papel | null;
 }
+
+// ---------- Estudantes e tarefas ----------
 
 export function getEstudantesVinculados() {
   return apiFetch<Estudante[]>("/estudantes/meus");
@@ -136,6 +159,45 @@ export function criarTarefa(payload: {
   return apiFetch<Tarefa>("/tarefas", {
     method: "POST",
     body: JSON.stringify(payload),
+  });
+}
+
+// ---------- Equipe (só gestor) ----------
+
+export function getEquipe() {
+  return apiFetch<MembroEquipe[]>("/usuarios/equipe");
+}
+
+export function criarMembroEquipe(payload: {
+  nome: string;
+  papel: Papel;
+  telefone: string;
+  senha: string;
+}) {
+  return apiFetch<MembroEquipe>("/usuarios/equipe", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getTodosEstudantes() {
+  return apiFetch<Estudante[]>("/estudantes");
+}
+
+export function getEstudantesDoMembro(usuarioId: string) {
+  return apiFetch<Estudante[]>(`/vinculos/equipe/${usuarioId}`);
+}
+
+export function vincularMembro(usuarioId: string, estudanteId: string) {
+  return apiFetch<unknown>("/vinculos/equipe", {
+    method: "POST",
+    body: JSON.stringify({ usuario_id: usuarioId, estudante_id: estudanteId }),
+  });
+}
+
+export function desvincularMembro(usuarioId: string, estudanteId: string) {
+  return apiFetch<void>(`/vinculos/equipe/${usuarioId}/${estudanteId}`, {
+    method: "DELETE",
   });
 }
 
