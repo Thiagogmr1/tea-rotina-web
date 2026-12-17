@@ -11,6 +11,7 @@ import {
 import { PAPEL_LABEL } from "@/lib/papel";
 import { redirecionarSeSessaoExpirada } from "@/lib/sessao";
 import { VinculosEquipe } from "@/components/vinculos-equipe";
+import { RedefinirSenha } from "@/components/redefinir-senha";
 
 export default async function MembroEquipePage({
   params,
@@ -70,6 +71,8 @@ export default async function MembroEquipePage({
       )}
 
       <VinculosEquipe usuarioId={membro.id} vinculados={vinculados} todos={todos} />
+
+      <RedefinirSenha usuarioId={membro.id} nome={membro.nome} />
     </div>
   );
 }

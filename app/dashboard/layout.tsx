@@ -41,7 +41,15 @@ export default async function DashboardLayout({
               </Link>
             )}
           </nav>
-          <LogoutButton />
+          <div className="flex items-center gap-1 sm:gap-2">
+            <Link
+              href="/dashboard/senha"
+              className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-brand-soft hover:text-slate-800"
+            >
+              Alterar senha
+            </Link>
+            <LogoutButton />
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">{children}</main>

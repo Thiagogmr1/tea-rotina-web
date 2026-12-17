@@ -3,7 +3,9 @@ import {
   getEstudantesVinculados,
   getTarefas,
   getTarefasDoDia,
+  getCodigoVinculo,
   ApiError,
+  type CodigoVinculo,
   type StatusExecucao,
   type Tarefa,
   type TarefaDoDia,
@@ -15,6 +17,7 @@ import {
 } from "@/lib/papel";
 import { redirecionarSeSessaoExpirada } from "@/lib/sessao";
 import { GerenciarTarefas } from "@/components/gerenciar-tarefas";
+import { CodigoVinculoCard } from "@/components/codigo-vinculo";
 
 const STATUS_STYLE: Record<StatusExecucao, string> = {
   pendente: "bg-slate-100 text-slate-600",
@@ -100,8 +103,10 @@ export default async function EstudantePage({
   let estudanteVinculado = false;
   let erro: string | null = null;
   let erroTarefasCadastradas: string | null = null;
+  let erroCodigo: string | null = null;
   let tarefas: TarefaDoDia[] = [];
   let tarefasCadastradas: Tarefa[] = [];
+  let codigoAtivo: CodigoVinculo | null = null;
 
   const papel = await getPapelAtual();
 
@@ -130,6 +135,26 @@ export default async function EstudantePage({
   }
 
   const podeGerenciar = podeGerenciarTarefas(papel) && estudanteVinculado;
+
+  // Código de vínculo: professor ou gestor com vínculo ativo com o estudante
+  const podeVerCodigo =
+    estudanteVinculado &&
+    (papel === "professor_sala" ||
+      papel === "professor_aee" ||
+      papel === "gestor");
+
+  if (podeVerCodigo) {
+    try {
+      codigoAtivo = await getCodigoVinculo(id);
+    } catch (e) {
+      redirecionarSeSessaoExpirada(e);
+      erroCodigo =
+        e instanceof ApiError
+          ? e.message
+          : "Não foi possível carregar o código de vínculo.";
+    }
+  }
+
   const totalConcluidas = tarefas.filter((t) => t.status === "concluida").length;
 
   return (
@@ -250,6 +275,14 @@ export default async function EstudantePage({
         podeGerenciar={podeGerenciar}
         erroInicial={erroTarefasCadastradas}
       />
+
+      {podeVerCodigo && (
+        <CodigoVinculoCard
+          estudanteId={id}
+          codigoInicial={codigoAtivo}
+          erroInicial={erroCodigo}
+        />
+      )}
     </div>
   );
 }

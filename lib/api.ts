@@ -98,6 +98,12 @@ export interface EstudanteCriado {
   expira_em: string;
 }
 
+// Retorno de GET e POST /estudantes/{id}/codigo-vinculo (CodigoVinculoResponse)
+export interface CodigoVinculo {
+  codigo: string;
+  expira_em: string;
+}
+
 // Retorno de GET e POST /usuarios/equipe (UsuarioResponse)
 export interface MembroEquipe {
   id: string;
@@ -163,6 +169,23 @@ export function criarEstudante(payload: {
   });
 }
 
+// ---------- Código de vínculo (professor/gestor vinculado ao estudante) ----------
+
+// Código ainda válido (não usado e não expirado) ou null
+export function getCodigoVinculo(estudanteId: string) {
+  return apiFetch<CodigoVinculo | null>(
+    `/estudantes/${encodeURIComponent(estudanteId)}/codigo-vinculo`
+  );
+}
+
+// Gera um código novo (7 dias) e expira os anteriores ainda não usados
+export function gerarCodigoVinculo(estudanteId: string) {
+  return apiFetch<CodigoVinculo>(
+    `/estudantes/${encodeURIComponent(estudanteId)}/codigo-vinculo`,
+    { method: "POST" }
+  );
+}
+
 export function getTarefasDoDia(estudanteId: string, data: string) {
   return apiFetch<TarefaDoDia[]>(
     `/estudantes/${estudanteId}/tarefas-do-dia?data=${data}`
@@ -221,6 +244,30 @@ export function reativarTarefa(id: string) {
   return apiFetch<Tarefa>(`/tarefas/${encodeURIComponent(id)}/reativar`, {
     method: "PATCH",
   });
+}
+
+// ---------- Senha ----------
+
+// O próprio usuário logado troca a senha (informa a atual). Resposta 204.
+export function trocarSenha(payload: {
+  senha_atual: string;
+  nova_senha: string;
+}) {
+  return apiFetch<void>("/auth/trocar-senha", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+// Gestor define nova senha para professor/gestor. Resposta 204.
+export function redefinirSenhaMembro(usuarioId: string, novaSenha: string) {
+  return apiFetch<void>(
+    `/usuarios/equipe/${encodeURIComponent(usuarioId)}/redefinir-senha`,
+    {
+      method: "POST",
+      body: JSON.stringify({ nova_senha: novaSenha }),
+    }
+  );
 }
 
 // ---------- Equipe (só gestor) ----------
